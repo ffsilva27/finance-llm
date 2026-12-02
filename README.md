@@ -1,209 +1,263 @@
+
 # Finance LLM
 
-> Assistente financeiro inteligente desenvolvido com Spring Boot, LangChain4J e OpenRouter, capaz de interagir em linguagem natural para consultar saldos, registrar transações e responder perguntas financeiras utilizando ferramentas (Tools) integradas ao domínio da aplicação.
+> Assistente financeiro desenvolvido em Java e Spring Boot, explorando integração com LLMs, AI Tools, RAG e MCP para aplicações financeiras.
 
-## ✨ Visão Geral
+## Sobre o projeto
 
-O **Finance LLM** é um projeto de estudos focado na construção de uma aplicação de IA Generativa utilizando Java e o ecossistema Spring.
+O **Finance LLM** é um projeto de estudos voltado à aplicação prática de Inteligência Artificial Generativa no desenvolvimento backend.
 
-A aplicação demonstra como integrar Large Language Models (LLMs) com regras de negócio reais através do conceito de **AI Tools (Function Calling)**, permitindo que o modelo execute operações como:
+O objetivo é explorar como integrar modelos de linguagem a aplicações Java, permitindo que eles interajam com funcionalidades de negócio e consultem bases de conhecimento especializadas.
 
-- Consultar saldo da conta
-- Listar transações
-- Registrar receitas e despesas
-- Identificar automaticamente o usuário da conversa
-- Interagir via API REST ou Telegram
+O projeto está organizado em duas frentes principais:
 
-O projeto utiliza **LangChain4J** como camada de integração com o modelo de linguagem e **OpenRouter** como provedor da LLM.
+- **AI Tools (Function Calling):** permite que o modelo execute operações disponibilizadas pela aplicação, como consultar saldos e registrar transações.
+- **RAG (Retrieval-Augmented Generation):** permite que o assistente utilize documentos financeiros como fonte de contexto para responder perguntas.
 
----
+A proposta é estudar essas técnicas utilizando ferramentas do ecossistema Java, priorizando componentes locais e tecnologias open source sempre que possível.
 
-## 🏗 Arquitetura
+## Funcionalidades
 
-O projeto foi organizado seguindo uma separação clara de responsabilidades.
+### AI Tools
 
-```
+- Consulta de saldo.
+- Consulta de transações.
+- Registro de receitas e despesas.
+- Identificação do usuário da conversa.
+- Interação por API REST e Telegram.
+
+### RAG
+
+Pipeline de preparação de documentos financeiros:
+
+- Leitura de documentos Markdown.
+- Extração de metadados.
+- Identificação de seções semânticas.
+- Contagem de tokens utilizando tokenizer local.
+- Divisão de documentos em chunks.
+- Geração de embeddings.
+- Armazenamento e recuperação de contexto utilizando PostgreSQL e pgvector.
+
+> O pipeline RAG está em desenvolvimento. Algumas etapas ainda estão sendo implementadas.
+
+## Arquitetura
+
+O projeto utiliza uma separação de responsabilidades entre configuração, domínio e infraestrutura.
+
+```text
 src/main/java/com/study/llm
-├── configuration     # Configuração da IA, cache e OpenRouter
-├── controller        # API REST
-├── domain            # Regras de negócio e AI Tools
-├── infrastructure    # Persistência, clientes externos e schedulers
+├── configuration
+├── controller
+├── domain
+└── infrastructure
+    └── rag
+        ├── reader
+        ├── section
+        └── chunk
 ```
 
-### Fluxo da aplicação
+### Fluxo de AI Tools
 
 ```text
 Usuário
-      │
-      ▼
+   |
+   v
 REST API / Telegram
-      │
-      ▼
-FinanceAssistant (LangChain4J)
-      │
-      ▼
-LLM (OpenRouter)
-      │
-      ▼
+   |
+   v
+FinanceAssistant
+   |
+   v
+LLM
+   |
+   v
 Tool Calling
-      │
-      ▼
+   |
+   v
 Domain Services
-      │
-      ▼
-Banco de Dados
+   |
+   v
+Banco de dados
 ```
 
----
+### Fluxo de RAG
 
-## 🚀 Tecnologias
+```text
+Documentos financeiros
+        |
+        v
+Leitura e extração
+        |
+        v
+Segmentação semântica
+        |
+        v
+Chunking
+        |
+        v
+Embeddings
+        |
+        v
+PostgreSQL + pgvector
+        |
+        v
+Recuperação de contexto
+        |
+        v
+LLM
+```
+
+## Tecnologias
+
+| Tecnologia | Utilização |
+|---|---|
+| Java 21 | Linguagem principal |
+| Spring Boot | Framework da aplicação |
+| LangChain4j | Integração com LLMs e embeddings |
+| OpenRouter | Provedor do modelo de chat |
+| multilingual-e5-small | Modelo local de embeddings |
+| Hugging Face Tokenizer | Contagem de tokens |
+| PostgreSQL | Banco de dados |
+| pgvector | Armazenamento vetorial |
+| Docker Compose | Ambiente do banco |
+| Caffeine | Gerenciamento de memória |
+| Telegram Bot API | Interface de conversação |
+| Maven | Gerenciamento de dependências |
+
+## Preparação do ambiente
+
+### Pré-requisitos
 
 - Java 21
-- Spring Boot
-- Spring Data JPA
-- PostgreSQL
-- LangChain4J
-- OpenRouter
-- Caffeine Cache
+- Docker Desktop
 - Docker Compose
-- Telegram Bot API
-- Maven
+- curl
 
----
+O projeto utiliza Maven Wrapper, portanto não é necessário instalar o Maven separadamente.
 
-## 📂 Estrutura do Projeto
-
-### configuration
-
-Responsável pela configuração da aplicação e da integração com a LLM.
-
-- OpenRouter
-- Assistant
-- Cache
-- Configuração do modelo
-
-### controller
-
-Disponibiliza os endpoints REST para interação com o assistente.
-
-### domain
-
-Contém toda a lógica de negócio da aplicação.
-
-Aqui ficam:
-
-- Services
-- DTOs
-- Mappers
-- AI Tools
-
-As Tools representam as funções que podem ser chamadas pela LLM.
-
-Exemplo:
-
-- BalanceTools
-- TransactionTools
-- UserIdentifierTool
-
-### infrastructure
-
-Responsável pelos detalhes de implementação.
-
-- Repositórios JPA
-- Entidades
-- Cliente do Telegram
-- Scheduler de polling
-
----
-
-## ⚙️ Como executar
-
-### Clonar
+### Clonar o repositório
 
 ```bash
 git clone https://github.com/ffsilva27/finance-llm.git
+
+cd finance-llm
 ```
 
-### Banco
+### Preparar o ambiente
+
+Execute:
 
 ```bash
-docker compose up -d
+chmod +x scripts/setup.sh
+
+./scripts/setup.sh
 ```
 
-### Executar
+O script realiza automaticamente:
+
+1. Verificação das dependências necessárias.
+2. Verificação da disponibilidade do Docker.
+3. Download do tokenizer e do modelo ONNX, caso ainda não existam.
+4. Inicialização do PostgreSQL com pgvector via Docker Compose.
+5. Verificação de saúde do banco de dados.
+
+Os modelos são armazenados localmente no diretório `models/`, que não é versionado no Git.
+
+Na primeira execução, será necessário baixar o modelo de embeddings, que possui aproximadamente 448 MB.
+
+O script pode ser executado novamente sem baixar arquivos já existentes ou iniciar novamente um banco que já esteja em execução.
+
+### Configuração da aplicação
+
+Configure as credenciais necessárias por variáveis de ambiente, sem versionar tokens ou chaves de API.
+
+Exemplo de variáveis utilizadas:
+
+```bash
+export OPENROUTER_API_KEY="sua-chave"
+export TELEGRAM_TOKEN="seu-token"
+```
+
+### Executar a aplicação
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
----
-
-## 🔧 Configuração
-
-Configure as propriedades da aplicação no `application.yml`.
-
-Exemplo:
+A ingestão dos documentos pode ser controlada pela propriedade:
 
 ```yaml
-openrouter:
-  api-key: ${OPENROUTER_API_KEY}
-
-telegram:
-  token: ${TELEGRAM_TOKEN}
+rag:
+  run-ingest: true
 ```
 
----
+### Banco de dados
 
-## 🤖 AI Tools
+O PostgreSQL fica disponível em:
 
-A aplicação expõe ferramentas para que a LLM execute ações reais.
+```text
+localhost:5432
+```
 
-Atualmente estão disponíveis:
+Configurações locais:
+
+```text
+Database: finance
+Username: postgres
+Password: postgres
+```
+
+Para parar o banco:
+
+```bash
+docker compose down
+```
+
+O volume persistente é mantido. Para apagar também os dados armazenados, seria necessário remover explicitamente o volume.
+
+## AI Tools
+
+As ferramentas disponíveis permitem que o modelo interaja com funcionalidades reais da aplicação.
 
 | Tool | Descrição |
-|------|-----------|
-| BalanceTools | Consulta saldo |
-| TransactionTools | Lista e registra transações |
-| UserIdentifierTool | Identifica o usuário da conversa |
+|---|---|
+| BalanceTools | Consulta de saldo |
+| TransactionTools | Consulta e registro de transações |
+| UserIdentifierTool | Identificação do usuário |
 
----
+## Roadmap
 
-## 💬 Interfaces disponíveis
+- [x] Integração com LLM.
+- [x] Tool Calling.
+- [x] Persistência com PostgreSQL.
+- [x] Integração com Telegram.
+- [x] Leitura e preparação de documentos financeiros.
+- [x] Segmentação semântica dos documentos.
+- [x] Tokenização local.
+- [ ] Chunking com controle de tamanho e overlap.
+- [ ] Geração de embeddings.
+- [ ] Persistência vetorial com pgvector.
+- [ ] Recuperação semântica de contexto.
+- [ ] Integração do RAG ao assistente.
+- [ ] Tool de consulta financeira baseada em RAG.
+- [ ] MCP Server.
+- [ ] Observabilidade.
+- [ ] Testes de integração.
 
-- REST API
-- Telegram Bot
+## Objetivo de aprendizado
 
----
+O Finance LLM é um laboratório para explorar conceitos de IA Generativa sob a perspectiva de engenharia de software backend.
 
-## 📌 Roadmap
+Entre os principais conceitos estudados estão:
 
-- [x] Integração com OpenRouter
-- [x] Tool Calling
-- [x] Persistência com PostgreSQL
-- [x] Integração com Telegram
-- [ ] Memória persistente
-- [ ] RAG para documentação financeira
-- [ ] Tool de consulta financeira baseada em RAG para responder dúvidas utilizando uma base de conhecimento especializada
-- [ ] MCP Server
-- [ ] Observabilidade
-- [ ] Testes de integração
-- [ ] Suporte a múltiplos modelos
+- Integração de LLMs em aplicações Java.
+- Function Calling e AI Tools.
+- Engenharia de Prompt.
+- Retrieval-Augmented Generation (RAG).
+- Embeddings e busca vetorial.
+- Model Context Protocol (MCP).
+- Integração entre IA e regras de negócio.
 
----
-
-## 🎯 Objetivo
-
-Este projeto foi desenvolvido como laboratório para estudar aplicações de IA Generativa em Java, explorando conceitos como:
-
-- Function Calling
-- AI Agents
-- LangChain4J
-- Engenharia de Prompt
-- Integração entre LLMs e regras de negócio
-- Arquiteturas para aplicações de IA
-
----
-
-## 📄 Licença
+## Licença
 
 Projeto desenvolvido para fins de estudo.
