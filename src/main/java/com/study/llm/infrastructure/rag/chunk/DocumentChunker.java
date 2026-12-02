@@ -34,6 +34,26 @@ public class DocumentChunker {
         this.tokenCountEstimator = tokenCountEstimator;
     }
 
+    /**
+     * Divide uma seção de documento em chunks respeitando o limite de tokens.
+     *
+     * Se o conteúdo possuir até MAX_TOKENS, ele será mantido integralmente
+     * em um único chunk.
+     *
+     * Caso ultrapasse esse limite, o conteúdo será dividido em segmentos
+     * menores, priorizando limites naturais do texto: parágrafos, frases
+     * e, quando necessário, palavras.
+     *
+     * Durante a criação dos chunks, aplica-se um overlap com o final do
+     * chunk anterior para preservar o contexto entre as divisões.
+     *
+     * Todos os chunks mantêm os metadados e a referência à seção original.
+     * O índice identifica a posição do chunk dentro da seção.
+     *
+     * @param section seção do documento que será processada
+     * @param metadata metadados associados ao documento original
+     * @return lista de chunks gerados em ordem sequencial
+     */
     public List<DocumentChunk> chunk(
             DocumentSection section,
             DocumentMetadata metadata
@@ -112,10 +132,18 @@ public class DocumentChunker {
     }
 
     /**
-     * Splits the content into segments. Try to keep full paragraph, if is large than the limit (375), split by sentences, if the sentence is large than the limit, split by words.
-     * 
-     * @param content the content to split
-     * @return the list of segments
+     * Divide o conteúdo em segmentos, priorizando a preservação dos parágrafos.
+     *
+     * Cada parágrafo que respeitar MAX_SEGMENT_TOKENS será mantido inteiro.
+     * Parágrafos maiores serão encaminhados para uma divisão mais granular,
+     * realizada pelo método splitParagraph().
+     *
+     * O separador entre parágrafos é preservado por meio de dois caracteres
+     * de quebra de linha, permitindo reconstruir a organização original
+     * do texto durante a montagem dos chunks.
+     *
+     * @param content conteúdo integral da seção
+     * @return lista de segmentos de texto com seus respectivos separadores
      */
     private List<TextSegment> splitIntoSegments(String content) {
         List<TextSegment> segments = new ArrayList<>();
@@ -143,11 +171,18 @@ public class DocumentChunker {
     }
 
     /**
-     * Splits the paragraph into sentences. If the sentence is large than the limit, split by words.
-     * 
-     * @param paragraph the paragraph to split
-     * @param initialSeparator the initial separator
-     * @param segments the list of segments
+     * Divide um parágrafo em frases, preservando sempre que possível
+     * a estrutura natural do texto.
+     *
+     * A identificação das frases considera pontuação final como ponto,
+     * exclamação e interrogação.
+     *
+     * Frases que respeitam MAX_SEGMENT_TOKENS são mantidas inteiras.
+     * Frases maiores são encaminhadas para splitByWords().
+     *
+     * @param paragraph parágrafo que será dividido
+     * @param initialSeparator separador que deve anteceder o primeiro segmento
+     * @param segments lista compartilhada que recebe os segmentos gerados
      */
     private void splitParagraph(
             String paragraph,
@@ -176,11 +211,18 @@ public class DocumentChunker {
     }
 
     /**
-     * Splits the text into words.
-     * 
-     * @param text the text to split
-     * @param initialSeparator the initial separator
-     * @param segments the list of segments
+     * Divide uma frase em segmentos menores utilizando espaços entre palavras.
+     *
+     * Esse é o último nível de divisão, utilizado quando uma frase ultrapassa
+     * o limite de tokens permitido para um segmento.
+     *
+     * As palavras são adicionadas progressivamente ao segmento atual.
+     * Quando a inclusão de uma nova palavra ultrapassa MAX_SEGMENT_TOKENS,
+     * o segmento atual é armazenado e um novo é iniciado.
+     *
+     * @param text frase que será dividida
+     * @param initialSeparator separador que deve anteceder o primeiro segmento
+     * @param segments lista compartilhada que recebe os segmentos gerados
      */
     private void splitByWords(
             String text,
@@ -215,6 +257,18 @@ public class DocumentChunker {
         }
     }
 
+    /**
+     * Extrai as palavras finais de um chunk para reutilizá-las no próximo.
+     *
+     * A extração começa pelo final do texto e retrocede palavra por palavra,
+     * acumulando o maior trecho possível sem ultrapassar OVERLAP_TOKENS.
+     *
+     * O objetivo é preservar parte do contexto anterior quando o documento
+     * é dividido em chunks independentes.
+     *
+     * @param text conteúdo do chunk anterior
+     * @return trecho final do texto limitado pela quantidade de tokens de overlap
+     */
     private String extractOverlap(String text) {
         if (text.isBlank()) {
             return "";
