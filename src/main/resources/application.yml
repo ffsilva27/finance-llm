@@ -26,11 +26,11 @@ spring:
           model: llama3.2:latest
     open-router:
       base-url: https://openrouter.ai/api/v1
-      api-key: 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
+      api-key: ${OPENROUTER_API_KEY}
       model: openrouter/owl-alpha
 
 telegram:
-  token: token_telegram
+  token: ${TELEGRAM_TOKEN}
   url: https://api.telegram.org/bot
 
 rag:
