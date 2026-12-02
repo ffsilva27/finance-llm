@@ -38,7 +38,7 @@ Pipeline de preparação de documentos financeiros:
 - Geração de embeddings.
 - Armazenamento e recuperação de contexto utilizando PostgreSQL e pgvector.
 
-> O pipeline RAG está em desenvolvimento. Algumas etapas ainda estão sendo implementadas.
+> O pipeline RAG está em desenvolvimento. Atualmente, o projeto contempla leitura dos documentos, extração de metadados, segmentação semântica e preparação para chunking. As etapas de chunking completo, geração de embeddings e recuperação vetorial ainda estão em implementação.
 
 ## Arquitetura
 
@@ -80,7 +80,7 @@ Domain Services
 Banco de dados
 ```
 
-### Fluxo de RAG
+### Fluxo planejado de RAG
 
 ```text
 Documentos financeiros
@@ -115,14 +115,22 @@ LLM
 | Spring Boot | Framework da aplicação |
 | LangChain4j | Integração com LLMs e embeddings |
 | OpenRouter | Provedor do modelo de chat |
-| multilingual-e5-small | Modelo local de embeddings |
+| multilingual-e5-small | Modelo local escolhido para embeddings |
 | Hugging Face Tokenizer | Contagem de tokens |
+| ONNX | Execução local do modelo de embeddings |
 | PostgreSQL | Banco de dados |
 | pgvector | Armazenamento vetorial |
 | Docker Compose | Ambiente do banco |
 | Caffeine | Gerenciamento de memória |
 | Telegram Bot API | Interface de conversação |
 | Maven | Gerenciamento de dependências |
+
+## Decisões técnicas
+
+- **Java como linguagem principal:** toda a implementação da aplicação, incluindo o pipeline RAG, prioriza o ecossistema Java.
+- **Embeddings locais:** utilização planejada do modelo `multilingual-e5-small`, com execução via ONNX, evitando dependência de APIs pagas para essa etapa.
+- **PostgreSQL + pgvector:** utilização do banco relacional também como mecanismo de armazenamento vetorial.
+- **Preparação incremental:** implementação do RAG em etapas, priorizando a preservação do contexto dos documentos.
 
 ## Preparação do ambiente
 
@@ -169,14 +177,39 @@ O script pode ser executado novamente sem baixar arquivos já existentes ou inic
 
 ### Configuração da aplicação
 
-Configure as credenciais necessárias por variáveis de ambiente, sem versionar tokens ou chaves de API.
+A aplicação utiliza variáveis de ambiente para acessar credenciais externas. Não versione tokens ou chaves de API no repositório.
 
-Exemplo de variáveis utilizadas:
+Exemplo das variáveis utilizadas:
 
 ```bash
 export OPENROUTER_API_KEY="sua-chave"
 export TELEGRAM_TOKEN="seu-token"
 ```
+
+#### Configuração persistente no macOS (Zsh)
+
+Para não precisar configurar as variáveis a cada novo terminal, adicione-as ao arquivo `~/.zshrc`:
+
+```bash
+nano ~/.zshrc
+```
+
+Inclua as variáveis:
+
+```bash
+export OPENROUTER_API_KEY="sua-chave"
+export TELEGRAM_TOKEN="seu-token"
+```
+
+Salve o arquivo e carregue as configurações:
+
+```bash
+source ~/.zshrc
+```
+
+As variáveis estarão disponíveis nos terminais que carregarem essa configuração.
+
+**Importante:** substitua os valores de exemplo pelas suas credenciais e nunca compartilhe ou versione esses valores.
 
 ### Executar a aplicação
 
@@ -206,6 +239,8 @@ Database: finance
 Username: postgres
 Password: postgres
 ```
+
+Essas credenciais são destinadas exclusivamente ao ambiente local configurado pelo Docker Compose.
 
 Para parar o banco:
 
