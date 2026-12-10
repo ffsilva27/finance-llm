@@ -19,13 +19,37 @@ public class DocumentSectionParser {
 
     private static final Pattern QUESTION_START = Pattern.compile("(?m)^[ \t]*-[ \t]*(\\d+)[ \t]*(?:-|\\.)[ \t]*");
 
+    /**
+     * Divide o conteúdo de um documento em seções, identificando os limites
+     * das questões e suas respectivas categorias.
+     *
+     * A identificação das questões é feita por meio de padrões numéricos
+     * no início das linhas, como "- 1 -" ou "- 1.". Cada questão identificada
+     * representa o início de uma nova seção.
+     *
+     * Quando uma questão de número 1 é encontrada, o conteúdo anterior a ela
+     * é analisado para identificar uma possível categoria. Nesse caso, a
+     * última linha não vazia antes da questão é considerada o título da
+     * categoria, que será associado às seções seguintes até que uma nova
+     * categoria seja identificada.
+     *
+     * Caso não sejam encontrados padrões de questões, todo o conteúdo será
+     * mantido em uma única seção, sem categoria associada.
+     *
+     * As seções são retornadas na ordem em que aparecem no documento,
+     * com índices sequenciais iniciados em zero.
+     *
+     * @param content conteúdo integral do documento que será processado
+     * @return lista de seções identificadas, preservando suas categorias,
+     *         conteúdos e ordem original
+     */
     public List<DocumentSection> parse(String content) {
         Matcher matcher = QUESTION_START.matcher(content);
 
         if (!matcher.find()) {
             return List.of(new DocumentSection(null, content.trim(), 0));
         }
-        
+
         matcher.reset();
 
         List<DocumentSection> sections = new ArrayList<>();
@@ -72,9 +96,9 @@ public class DocumentSectionParser {
             String sectionContent = content.substring(currentQuestionStart).trim();
 
             sections.add(new DocumentSection(
-                currentCategory,
-                sectionContent,
-                sections.size()));
+                    currentCategory,
+                    sectionContent,
+                    sections.size()));
         }
 
         log.info("Total de seções identificadas: {}", sections.size());

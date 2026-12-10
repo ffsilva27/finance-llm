@@ -12,6 +12,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import com.study.llm.infrastructure.rag.chunk.DocumentChunker;
 import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
 import com.study.llm.infrastructure.rag.section.model.DocumentSection;
@@ -26,15 +27,18 @@ public class LlmApplication implements CommandLineRunner {
 
     private final ContextDocumentReader contextDocumentReader;
     private final DocumentSectionParser documentSectionParser;
+    private final DocumentChunker documentChunker;
 
     @Value("${rag.run-ingest:true}")
     private boolean runIngest;
 
     public LlmApplication(
             ContextDocumentReader contextDocumentReader,
-            DocumentSectionParser documentSectionParser) {
+            DocumentSectionParser documentSectionParser,
+            DocumentChunker documentChunker) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
+        this.documentChunker = documentChunker;
     }
 
     public static void main(String[] args) {
@@ -49,29 +53,35 @@ public class LlmApplication implements CommandLineRunner {
         }
 
         try {
+            //Leitura de todos os documentos salvos no resources.
             List<ContextDocument> documents = contextDocumentReader.readAndValidate();
 
             log.info("Total de documentos encontrados: {}", documents.size());
 
             Map<String, Integer> documentsBySource = new HashMap<>();
             Map<String, Integer> sectionsBySource = new HashMap<>();
+            Map<String, Integer> chunksBySource = new HashMap<>();
 
             for (ContextDocument document : documents) {
                 String source = document.metadata().source();
 
+                //Para cada documento é feito o tratamento em 1 ou mais seções respeitando os devidos critérios.
                 List<DocumentSection> sections = documentSectionParser.parse(document.content());
+                int totalChunks = this.countTotalChunks(sections, document);
 
                 documentsBySource.merge(source, 1, Integer::sum);
                 sectionsBySource.merge(source, sections.size(), Integer::sum);
+                chunksBySource.merge(source, totalChunks, Integer::sum);
             }
 
             log.info("========== RESUMO DA INGESTÃO ==========");
 
             documentsBySource.forEach((source, totalDocuments) -> log.info(
-                    "Fonte: {} | Documentos: {} | Seções: {}",
+                    "Fonte: {} | Documentos: {} | Seções: {} | Chunks: {}",
                     source,
                     totalDocuments,
-                    sectionsBySource.get(source)));
+                    sectionsBySource.get(source),
+                    chunksBySource.get(source)));
 
         } catch (IOException e) {
             log.error(
@@ -81,5 +91,13 @@ public class LlmApplication implements CommandLineRunner {
         }
 
         log.info("Running...");
+    }
+
+    private int countTotalChunks(List<DocumentSection> sections, ContextDocument document) {
+        return sections.stream()
+                .mapToInt(section -> documentChunker
+                        .chunk(section, document.metadata())
+                        .size())
+                .sum();
     }
 }
