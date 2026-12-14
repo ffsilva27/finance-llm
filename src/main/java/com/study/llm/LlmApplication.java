@@ -15,10 +15,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.study.llm.infrastructure.rag.chunk.DocumentChunker;
 import com.study.llm.infrastructure.rag.chunk.model.DocumentChunk;
+import com.study.llm.infrastructure.rag.embedding.EmbeddingService;
+import com.study.llm.infrastructure.rag.embedding.model.EmbeddedChunk;
 import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
 import com.study.llm.infrastructure.rag.section.model.DocumentSection;
 import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
+
+import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +36,7 @@ public class LlmApplication implements CommandLineRunner {
     private final DocumentSectionParser documentSectionParser;
     private final DocumentChunker documentChunker;
     private final EmbeddingModel embeddingModel;
+    private final EmbeddingService embeddingService;
 
     @Value("${rag.run-ingest:true}")
     private boolean runIngest;
@@ -40,11 +45,13 @@ public class LlmApplication implements CommandLineRunner {
             ContextDocumentReader contextDocumentReader,
             DocumentSectionParser documentSectionParser,
             DocumentChunker documentChunker,
-            EmbeddingModel embeddingModel) {
+            EmbeddingModel embeddingModel,
+            EmbeddingService embeddingService) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
         this.documentChunker = documentChunker;
         this.embeddingModel = embeddingModel;
+        this.embeddingService = embeddingService;
     }
 
     public static void main(String[] args) {
@@ -59,7 +66,7 @@ public class LlmApplication implements CommandLineRunner {
         }
 
         try {
-            //Leitura de todos os documentos salvos no resources.
+            // Leitura de todos os documentos salvos no resources.
             List<ContextDocument> documents = contextDocumentReader.readAndValidate();
             List<DocumentChunk> allChunks = new ArrayList<>();
 
@@ -72,7 +79,8 @@ public class LlmApplication implements CommandLineRunner {
             for (ContextDocument document : documents) {
                 String source = document.metadata().source();
 
-                //Para cada documento é feito o tratamento em 1 ou mais seções respeitando os devidos critérios.
+                // Para cada documento é feito o tratamento em 1 ou mais seções respeitando os
+                // devidos critérios.
                 List<DocumentSection> sections = documentSectionParser.parse(document.content());
                 List<DocumentChunk> documentChunks = this.createChunks(sections, document);
                 allChunks.addAll(documentChunks);
@@ -81,6 +89,11 @@ public class LlmApplication implements CommandLineRunner {
                 sectionsBySource.merge(source, sections.size(), Integer::sum);
                 chunksBySource.merge(source, documentChunks.size(), Integer::sum);
             }
+
+            log.info("Total de chunks gerados: {}", allChunks.size());
+            List<EmbeddedChunk> embeddedChunks = embeddingService.generateEmbeddings(allChunks);
+            log.info("Total de embeddings gerados: {}", embeddedChunks.size());
+
             log.info("========== RESUMO DA INGESTÃO ==========");
 
             documentsBySource.forEach((source, totalDocuments) -> log.info(
@@ -102,9 +115,9 @@ public class LlmApplication implements CommandLineRunner {
 
     private List<DocumentChunk> createChunks(List<DocumentSection> sections, ContextDocument document) {
         return sections.stream()
-            .flatMap(section -> documentChunker
-                    .chunk(section, document.metadata())
-                    .stream())
-            .toList();
+                .flatMap(section -> documentChunker
+                        .chunk(section, document.metadata())
+                        .stream())
+                .toList();
     }
 }
