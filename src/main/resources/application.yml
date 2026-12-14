@@ -36,6 +36,7 @@ telegram:
 rag:
   run-ingest: true
   embedding:
+    model-path: models/multilingual-e5-small/model.onnx
     tokenizer-path: models/multilingual-e5-small/tokenizer.json
 
 chunker:

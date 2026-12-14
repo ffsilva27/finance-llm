@@ -19,6 +19,7 @@ import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
 import com.study.llm.infrastructure.rag.section.model.DocumentSection;
 import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
+import dev.langchain4j.model.embedding.EmbeddingModel;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,6 +31,7 @@ public class LlmApplication implements CommandLineRunner {
     private final ContextDocumentReader contextDocumentReader;
     private final DocumentSectionParser documentSectionParser;
     private final DocumentChunker documentChunker;
+    private final EmbeddingModel embeddingModel;
 
     @Value("${rag.run-ingest:true}")
     private boolean runIngest;
@@ -37,10 +39,12 @@ public class LlmApplication implements CommandLineRunner {
     public LlmApplication(
             ContextDocumentReader contextDocumentReader,
             DocumentSectionParser documentSectionParser,
-            DocumentChunker documentChunker) {
+            DocumentChunker documentChunker,
+            EmbeddingModel embeddingModel) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
         this.documentChunker = documentChunker;
+        this.embeddingModel = embeddingModel;
     }
 
     public static void main(String[] args) {
