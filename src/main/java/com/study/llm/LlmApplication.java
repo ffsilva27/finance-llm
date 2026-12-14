@@ -18,12 +18,9 @@ import com.study.llm.infrastructure.rag.chunk.model.DocumentChunk;
 import com.study.llm.infrastructure.rag.embedding.EmbeddingService;
 import com.study.llm.infrastructure.rag.embedding.model.EmbeddedChunk;
 import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
+import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
 import com.study.llm.infrastructure.rag.section.model.DocumentSection;
-import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
-
-import dev.langchain4j.data.embedding.Embedding;
-import dev.langchain4j.model.embedding.EmbeddingModel;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,7 +32,6 @@ public class LlmApplication implements CommandLineRunner {
     private final ContextDocumentReader contextDocumentReader;
     private final DocumentSectionParser documentSectionParser;
     private final DocumentChunker documentChunker;
-    private final EmbeddingModel embeddingModel;
     private final EmbeddingService embeddingService;
 
     @Value("${rag.run-ingest:true}")
@@ -45,12 +41,10 @@ public class LlmApplication implements CommandLineRunner {
             ContextDocumentReader contextDocumentReader,
             DocumentSectionParser documentSectionParser,
             DocumentChunker documentChunker,
-            EmbeddingModel embeddingModel,
             EmbeddingService embeddingService) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
         this.documentChunker = documentChunker;
-        this.embeddingModel = embeddingModel;
         this.embeddingService = embeddingService;
     }
 
