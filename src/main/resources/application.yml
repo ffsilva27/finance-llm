@@ -3,18 +3,12 @@ spring:
       url: jdbc:postgresql://localhost:5432/finance
       username: postgres
       password: postgres
-      driver-class-name: org.postgresql.Driver
   jpa:
-    defer-datasource-initialization: true
     hibernate:
       ddl-auto: validate
     properties:
       hibernate:
         format_sql: true
-    show-sql: true
-  sql:
-    init:
-      mode: always
   application:
     name: llm
   ai:
