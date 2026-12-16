@@ -1,48 +1,63 @@
-
 # Finance LLM
 
-> Assistente financeiro desenvolvido em Java e Spring Boot, explorando integração com LLMs, AI Tools, RAG e MCP para aplicações financeiras.
+> Assistente financeiro inteligente desenvolvido em Java e Spring Boot, explorando LLMs, AI Tools, RAG e Model Context Protocol (MCP).
 
 ## Sobre o projeto
 
 O **Finance LLM** é um projeto de estudos voltado à aplicação prática de Inteligência Artificial Generativa no desenvolvimento backend.
 
-O objetivo é explorar como integrar modelos de linguagem a aplicações Java, permitindo que eles interajam com funcionalidades de negócio e consultem bases de conhecimento especializadas.
+A proposta é construir um assistente financeiro capaz de interagir com funcionalidades de negócio, consultar informações financeiras e utilizar uma base de conhecimento especializada para fornecer respostas contextualizadas.
 
-O projeto está organizado em duas frentes principais:
+O projeto explora a integração entre aplicações Java e modelos de linguagem, aplicando conceitos de engenharia de software e arquiteturas utilizadas em soluções modernas de IA.
 
-- **AI Tools (Function Calling):** permite que o modelo execute operações disponibilizadas pela aplicação, como consultar saldos e registrar transações.
-- **RAG (Retrieval-Augmented Generation):** permite que o assistente utilize documentos financeiros como fonte de contexto para responder perguntas.
+A solução é organizada em três frentes principais:
 
-A proposta é estudar essas técnicas utilizando ferramentas do ecossistema Java, priorizando componentes locais e tecnologias open source sempre que possível.
+- **AI Tools (Function Calling):** permite que o modelo de linguagem execute operações disponibilizadas pela aplicação, como consultar saldos e registrar transações.
+- **RAG (Retrieval-Augmented Generation):** permite que o assistente consulte documentos financeiros, recupere informações relevantes e utilize esse conteúdo como contexto para suas respostas.
+- **MCP (Model Context Protocol):** disponibiliza funcionalidades e recursos da aplicação por meio de um servidor MCP, permitindo a integração com clientes compatíveis com o protocolo.
 
 ## Funcionalidades
 
 ### AI Tools
 
+Integração entre o modelo de linguagem e as funcionalidades de negócio da aplicação.
+
 - Consulta de saldo.
 - Consulta de transações.
 - Registro de receitas e despesas.
 - Identificação do usuário da conversa.
+- Execução de operações por meio de Function Calling.
 - Interação por API REST e Telegram.
 
-### RAG
+### RAG — Retrieval-Augmented Generation
 
-Pipeline de preparação de documentos financeiros:
+Utilização de uma base de conhecimento financeiro para enriquecer as respostas do assistente.
 
-- Leitura de documentos Markdown.
-- Extração de metadados.
-- Identificação de seções semânticas.
+O pipeline contempla:
+
+- Leitura de documentos financeiros em Markdown.
+- Extração e organização de metadados.
+- Segmentação semântica dos documentos.
 - Contagem de tokens utilizando tokenizer local.
-- Divisão de documentos em chunks.
-- Geração de embeddings.
-- Armazenamento e recuperação de contexto utilizando PostgreSQL e pgvector.
+- Divisão dos documentos em chunks com controle de tamanho e overlap.
+- Geração local de embeddings.
+- Persistência vetorial utilizando PostgreSQL e pgvector.
+- Recuperação semântica dos trechos mais relevantes.
+- Montagem dinâmica de contexto para envio ao modelo de linguagem.
 
-> O pipeline RAG está em desenvolvimento. Atualmente, o projeto contempla leitura dos documentos, extração de metadados, segmentação semântica e preparação para chunking. As etapas de chunking completo, geração de embeddings e recuperação vetorial ainda estão em implementação.
+A recuperação de contexto acontece sob demanda, permitindo que o assistente consulte a base de conhecimento conforme a necessidade de cada interação.
+
+### MCP — Model Context Protocol
+
+Implementação de um servidor MCP para disponibilizar funcionalidades e recursos do Finance LLM por meio de um protocolo padronizado.
+
+A proposta é permitir que clientes compatíveis descubram e utilizem as capacidades disponibilizadas pela aplicação, explorando a interoperabilidade entre sistemas e modelos de IA.
 
 ## Arquitetura
 
-O projeto utiliza uma separação de responsabilidades entre configuração, domínio e infraestrutura.
+O projeto utiliza uma separação de responsabilidades entre configuração, domínio e infraestrutura, mantendo as integrações externas isoladas das regras de negócio.
+
+Estrutura principal:
 
 ```text
 src/main/java/com/study/llm
@@ -50,61 +65,98 @@ src/main/java/com/study/llm
 ├── controller
 ├── domain
 └── infrastructure
-    └── rag
-        ├── reader
-        ├── section
-        └── chunk
+    ├── rag
+    │   ├── reader
+    │   ├── section
+    │   ├── chunk
+    │   └── embedding
+    │       ├── model
+    │       └── store
+    ├── ...
+    └── ...
 ```
 
-### Fluxo de AI Tools
+A estrutura é evoluída conforme as responsabilidades são implementadas, mantendo a organização por contexto e finalidade.
+
+### Fluxo de interação do assistente
 
 ```text
-Usuário
-   |
-   v
-REST API / Telegram
-   |
-   v
-FinanceAssistant
-   |
-   v
-LLM
-   |
-   v
-Tool Calling
-   |
-   v
-Domain Services
-   |
-   v
-Banco de dados
+                    Usuário
+                       |
+                       v
+              REST API / Telegram
+                       |
+                       v
+                FinanceAssistant
+                       |
+                       v
+                      LLM
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+         AI Tools               RAG
+             |                   |
+             v                   v
+      Regras de negócio    Recuperação de
+             |             contexto relevante
+             |                   |
+             v                   v
+       Banco de dados       Base vetorial
+                                 |
+                                 v
+                         Contexto para o LLM
 ```
 
-### Fluxo planejado de RAG
+O modelo de linguagem decide quando utilizar as ferramentas disponíveis ou quando consultar a base de conhecimento, de acordo com a solicitação do usuário.
+
+### Pipeline de preparação e recuperação do RAG
 
 ```text
 Documentos financeiros
-        |
-        v
-Leitura e extração
-        |
-        v
+          |
+          v
+Leitura e extração de metadados
+          |
+          v
 Segmentação semântica
-        |
-        v
+          |
+          v
 Chunking
-        |
-        v
-Embeddings
-        |
-        v
+          |
+          v
+Geração de embeddings
+          |
+          v
 PostgreSQL + pgvector
-        |
-        v
-Recuperação de contexto
-        |
-        v
+          |
+          v
+Recuperação semântica
+          |
+          v
+Montagem do contexto
+          |
+          v
 LLM
+```
+
+O pipeline separa a preparação e indexação dos documentos da recuperação de contexto realizada durante as conversas.
+
+### MCP Server
+
+```text
+Cliente compatível com MCP
+          |
+          v
+       MCP Server
+          |
+          v
+   Funcionalidades do
+     Finance LLM
+          |
+          v
+  Serviços e integrações
+       da aplicação
 ```
 
 ## Tecnologias
@@ -115,22 +167,26 @@ LLM
 | Spring Boot | Framework da aplicação |
 | LangChain4j | Integração com LLMs e embeddings |
 | OpenRouter | Provedor do modelo de chat |
-| multilingual-e5-small | Modelo local escolhido para embeddings |
+| multilingual-e5-small | Modelo de embeddings |
 | Hugging Face Tokenizer | Contagem de tokens |
 | ONNX | Execução local do modelo de embeddings |
-| PostgreSQL | Banco de dados |
-| pgvector | Armazenamento vetorial |
-| Docker Compose | Ambiente do banco |
+| PostgreSQL | Banco de dados relacional |
+| pgvector | Armazenamento e busca vetorial |
+| Docker Compose | Gerenciamento do ambiente local |
 | Caffeine | Gerenciamento de memória |
 | Telegram Bot API | Interface de conversação |
 | Maven | Gerenciamento de dependências |
 
 ## Decisões técnicas
 
-- **Java como linguagem principal:** toda a implementação da aplicação, incluindo o pipeline RAG, prioriza o ecossistema Java.
-- **Embeddings locais:** utilização planejada do modelo `multilingual-e5-small`, com execução via ONNX, evitando dependência de APIs pagas para essa etapa.
-- **PostgreSQL + pgvector:** utilização do banco relacional também como mecanismo de armazenamento vetorial.
-- **Preparação incremental:** implementação do RAG em etapas, priorizando a preservação do contexto dos documentos.
+- **Java como linguagem principal:** implementação das funcionalidades, integrações e pipeline de IA utilizando o ecossistema Java.
+- **LangChain4j:** integração com modelos de linguagem e abstrações para trabalhar com embeddings.
+- **Embeddings locais:** utilização do `multilingual-e5-small`, executado via ONNX, evitando dependência de APIs pagas para geração dos vetores.
+- **Modelo de embeddings:** utilização de vetores com 384 dimensões, respeitando os prefixos `passage:` para documentos e `query:` para consultas.
+- **Chunking:** divisão dos documentos em blocos de até 450 tokens, com overlap de 75 tokens, buscando preservar o contexto entre fragmentos.
+- **PostgreSQL + pgvector:** utilização do banco relacional também para armazenamento e recuperação vetorial.
+- **Recuperação sob demanda:** consulta à base de conhecimento conforme a necessidade da interação, evitando carregar indiscriminadamente documentos no contexto do modelo.
+- **Preparação incremental:** desenvolvimento do pipeline RAG em etapas independentes, facilitando testes, manutenção e evolução.
 
 ## Preparação do ambiente
 
@@ -179,7 +235,7 @@ O script pode ser executado novamente sem baixar arquivos já existentes ou inic
 
 A aplicação utiliza variáveis de ambiente para acessar credenciais externas. Não versione tokens ou chaves de API no repositório.
 
-Exemplo das variáveis utilizadas:
+Exemplo:
 
 ```bash
 export OPENROUTER_API_KEY="sua-chave"
@@ -217,7 +273,7 @@ As variáveis estarão disponíveis nos terminais que carregarem essa configura�
 ./mvnw spring-boot:run
 ```
 
-A ingestão dos documentos pode ser controlada pela propriedade:
+A execução do processo de ingestão dos documentos pode ser controlada pela propriedade:
 
 ```yaml
 rag:
@@ -226,13 +282,13 @@ rag:
 
 ### Banco de dados
 
-O PostgreSQL fica disponível em:
+O PostgreSQL fica disponível localmente em:
 
 ```text
 localhost:5432
 ```
 
-Configurações locais:
+Configurações do ambiente local:
 
 ```text
 Database: finance
@@ -248,7 +304,7 @@ Para parar o banco:
 docker compose down
 ```
 
-O volume persistente é mantido. Para apagar também os dados armazenados, seria necessário remover explicitamente o volume.
+O volume persistente é mantido. Para apagar também os dados armazenados, é necessário remover explicitamente o volume.
 
 ## AI Tools
 
@@ -262,6 +318,8 @@ As ferramentas disponíveis permitem que o modelo interaja com funcionalidades r
 
 ## Roadmap
 
+O roadmap acompanha a evolução da implementação das funcionalidades previstas para o projeto.
+
 - [x] Integração com LLM.
 - [x] Tool Calling.
 - [x] Persistência com PostgreSQL.
@@ -269,19 +327,20 @@ As ferramentas disponíveis permitem que o modelo interaja com funcionalidades r
 - [x] Leitura e preparação de documentos financeiros.
 - [x] Segmentação semântica dos documentos.
 - [x] Tokenização local.
-- [ ] Chunking com controle de tamanho e overlap.
-- [ ] Geração de embeddings.
+- [x] Chunking com controle de tamanho e overlap.
+- [x] Geração local de embeddings.
+- [x] Armazenamento temporário dos embeddings em memória.
 - [ ] Persistência vetorial com pgvector.
 - [ ] Recuperação semântica de contexto.
 - [ ] Integração do RAG ao assistente.
 - [ ] Tool de consulta financeira baseada em RAG.
-- [ ] MCP Server.
+- [ ] Implementação do MCP Server.
 - [ ] Observabilidade.
 - [ ] Testes de integração.
 
 ## Objetivo de aprendizado
 
-O Finance LLM é um laboratório para explorar conceitos de IA Generativa sob a perspectiva de engenharia de software backend.
+O Finance LLM é um laboratório para explorar conceitos de Inteligência Artificial Generativa sob a perspectiva de engenharia de software backend.
 
 Entre os principais conceitos estudados estão:
 
@@ -290,8 +349,10 @@ Entre os principais conceitos estudados estão:
 - Engenharia de Prompt.
 - Retrieval-Augmented Generation (RAG).
 - Embeddings e busca vetorial.
+- Estratégias de chunking e recuperação de contexto.
 - Model Context Protocol (MCP).
 - Integração entre IA e regras de negócio.
+- Arquitetura e organização de aplicações backend com IA.
 
 ## Licença
 
