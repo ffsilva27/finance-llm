@@ -128,6 +128,19 @@ done
 echo "---------------------------------------------------------"
 
 echo
+echo "Habilitando extensão pgvector..."
+
+docker compose exec -T postgres \
+    psql -v ON_ERROR_STOP=1 \
+    -U postgres \
+    -d finance \
+    -c "CREATE EXTENSION IF NOT EXISTS vector;"
+
+echo "Extensão pgvector habilitada com sucesso!"
+
+echo "---------------------------------------------------------"
+
+echo
 echo "=================================="
 echo "     SETUP CONCLUÍDO COM SUCESSO"
 echo "=================================="
