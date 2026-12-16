@@ -2,6 +2,7 @@
 package com.study.llm;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,10 +14,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.study.llm.infrastructure.rag.chunk.DocumentChunker;
+import com.study.llm.infrastructure.rag.chunk.model.DocumentChunk;
+import com.study.llm.infrastructure.rag.embedding.EmbeddingService;
+import com.study.llm.infrastructure.rag.embedding.model.EmbeddedChunk;
+import com.study.llm.infrastructure.rag.embedding.store.InMemoryEmbeddedChunkStore;
 import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
+import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
 import com.study.llm.infrastructure.rag.section.model.DocumentSection;
-import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -28,6 +33,8 @@ public class LlmApplication implements CommandLineRunner {
     private final ContextDocumentReader contextDocumentReader;
     private final DocumentSectionParser documentSectionParser;
     private final DocumentChunker documentChunker;
+    private final EmbeddingService embeddingService;
+    private final InMemoryEmbeddedChunkStore inMemoryEmbeddedChunkStore;
 
     @Value("${rag.run-ingest:true}")
     private boolean runIngest;
@@ -35,10 +42,14 @@ public class LlmApplication implements CommandLineRunner {
     public LlmApplication(
             ContextDocumentReader contextDocumentReader,
             DocumentSectionParser documentSectionParser,
-            DocumentChunker documentChunker) {
+            DocumentChunker documentChunker,
+            EmbeddingService embeddingService,
+            InMemoryEmbeddedChunkStore inMemoryEmbeddedChunkStore) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
         this.documentChunker = documentChunker;
+        this.embeddingService = embeddingService;
+        this.inMemoryEmbeddedChunkStore = inMemoryEmbeddedChunkStore;
     }
 
     public static void main(String[] args) {
@@ -53,8 +64,9 @@ public class LlmApplication implements CommandLineRunner {
         }
 
         try {
-            //Leitura de todos os documentos salvos no resources.
+            // Leitura de todos os documentos salvos no resources.
             List<ContextDocument> documents = contextDocumentReader.readAndValidate();
+            List<DocumentChunk> allChunks = new ArrayList<>();
 
             log.info("Total de documentos encontrados: {}", documents.size());
 
@@ -65,14 +77,21 @@ public class LlmApplication implements CommandLineRunner {
             for (ContextDocument document : documents) {
                 String source = document.metadata().source();
 
-                //Para cada documento é feito o tratamento em 1 ou mais seções respeitando os devidos critérios.
+                // Para cada documento é feito o tratamento em 1 ou mais seções respeitando os
+                // devidos critérios.
                 List<DocumentSection> sections = documentSectionParser.parse(document.content());
-                int totalChunks = this.countTotalChunks(sections, document);
+                List<DocumentChunk> documentChunks = this.createChunks(sections, document);
+                allChunks.addAll(documentChunks);
 
                 documentsBySource.merge(source, 1, Integer::sum);
                 sectionsBySource.merge(source, sections.size(), Integer::sum);
-                chunksBySource.merge(source, totalChunks, Integer::sum);
+                chunksBySource.merge(source, documentChunks.size(), Integer::sum);
             }
+
+            log.info("Total de chunks gerados: {}", allChunks.size());
+            List<EmbeddedChunk> embeddedChunks = embeddingService.generateEmbeddings(allChunks);
+            inMemoryEmbeddedChunkStore.replaceAll(embeddedChunks);
+            log.info("Total de embeddings gerados: {}", embeddedChunks.size());
 
             log.info("========== RESUMO DA INGESTÃO ==========");
 
@@ -93,11 +112,11 @@ public class LlmApplication implements CommandLineRunner {
         log.info("Running...");
     }
 
-    private int countTotalChunks(List<DocumentSection> sections, ContextDocument document) {
+    private List<DocumentChunk> createChunks(List<DocumentSection> sections, ContextDocument document) {
         return sections.stream()
-                .mapToInt(section -> documentChunker
+                .flatMap(section -> documentChunker
                         .chunk(section, document.metadata())
-                        .size())
-                .sum();
+                        .stream())
+                .toList();
     }
 }
