@@ -1,16 +1,23 @@
 
 package com.study.llm.infrastructure.persistence.entity;
 
+import org.hibernate.annotations.Array;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.Array;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
 @Entity
 @Table(name = "embedded_chunks")
 public class EmbeddedChunkEntity {
@@ -45,6 +52,4 @@ public class EmbeddedChunkEntity {
     @Column(name = "chunk_index", nullable = false)
     private Integer chunkIndex;
 
-    protected EmbeddedChunkEntity() {
-    }
 }
