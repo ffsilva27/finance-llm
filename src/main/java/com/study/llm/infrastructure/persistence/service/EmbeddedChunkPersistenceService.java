@@ -23,13 +23,13 @@ public class EmbeddedChunkPersistenceService {
     }
 
     /**
-     * Persiste os chunks e seus respectivos embeddings.
+     * Substitui os chunks e seus respectivos embeddings persistidos.
      *
      * @param embeddedChunks chunks associados aos embeddings gerados
      */
     @Transactional
-    public void saveAll(List<EmbeddedChunk> embeddedChunks) {
-
+    public void replaceAll(List<EmbeddedChunk> embeddedChunks) {
+        repository.deleteAllInBatch();
         var entities = embeddedChunks.stream()
                 .map(mapper::toEntity)
                 .toList();

@@ -71,7 +71,7 @@ class EmbeddedChunkPersistenceServiceTest {
 
         EmbeddedChunk embeddedChunk = new EmbeddedChunk(chunk, embedding);
 
-        persistenceService.saveAll(List.of(embeddedChunk));
+        persistenceService.replaceAll(List.of(embeddedChunk));
 
         repository.flush();
 
