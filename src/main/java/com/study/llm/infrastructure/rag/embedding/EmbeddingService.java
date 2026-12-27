@@ -46,4 +46,17 @@ public class EmbeddingService {
                         embeddings.get(index)))
                 .toList();
     }
+
+    /**
+     * Gera o embedding de uma consulta utilizando o prefixo específico
+     * para perguntas no modelo de embeddings.
+     *
+     * @param query texto da consulta que terá seu embedding gerado
+     * @return embedding correspondente à consulta
+     */
+    public Embedding generateQueryEmbedding(String query) {
+        TextSegment segment = TextSegment.from("query: " + query);
+
+        return embeddingModel.embed(segment).content();
+    }
 }
