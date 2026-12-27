@@ -338,7 +338,7 @@ O roadmap acompanha a evolução da implementação das funcionalidades prevista
 
 ### RAG — Recuperação e integração
 
-- [ ] Recuperação semântica de contexto.
+- [x] Recuperação semântica de contexto.
 - [ ] Integração do RAG ao assistente.
 - [ ] Tool de consulta financeira baseada em RAG.
 
