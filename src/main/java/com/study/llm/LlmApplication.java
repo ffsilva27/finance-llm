@@ -13,11 +13,11 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import com.study.llm.infrastructure.persistence.service.EmbeddedChunkPersistenceService;
 import com.study.llm.infrastructure.rag.chunk.DocumentChunker;
 import com.study.llm.infrastructure.rag.chunk.model.DocumentChunk;
 import com.study.llm.infrastructure.rag.embedding.EmbeddingService;
 import com.study.llm.infrastructure.rag.embedding.model.EmbeddedChunk;
-import com.study.llm.infrastructure.rag.embedding.store.InMemoryEmbeddedChunkStore;
 import com.study.llm.infrastructure.rag.reader.ContextDocumentReader;
 import com.study.llm.infrastructure.rag.reader.model.ContextDocument;
 import com.study.llm.infrastructure.rag.section.DocumentSectionParser;
@@ -34,7 +34,7 @@ public class LlmApplication implements CommandLineRunner {
     private final DocumentSectionParser documentSectionParser;
     private final DocumentChunker documentChunker;
     private final EmbeddingService embeddingService;
-    private final InMemoryEmbeddedChunkStore inMemoryEmbeddedChunkStore;
+    private final EmbeddedChunkPersistenceService embeddedChunkPersistenceService;
 
     @Value("${rag.run-ingest:true}")
     private boolean runIngest;
@@ -44,12 +44,12 @@ public class LlmApplication implements CommandLineRunner {
             DocumentSectionParser documentSectionParser,
             DocumentChunker documentChunker,
             EmbeddingService embeddingService,
-            InMemoryEmbeddedChunkStore inMemoryEmbeddedChunkStore) {
+            EmbeddedChunkPersistenceService embeddedChunkPersistenceService) {
         this.contextDocumentReader = contextDocumentReader;
         this.documentSectionParser = documentSectionParser;
         this.documentChunker = documentChunker;
         this.embeddingService = embeddingService;
-        this.inMemoryEmbeddedChunkStore = inMemoryEmbeddedChunkStore;
+        this.embeddedChunkPersistenceService = embeddedChunkPersistenceService;
     }
 
     public static void main(String[] args) {
@@ -90,7 +90,7 @@ public class LlmApplication implements CommandLineRunner {
 
             log.info("Total de chunks gerados: {}", allChunks.size());
             List<EmbeddedChunk> embeddedChunks = embeddingService.generateEmbeddings(allChunks);
-            inMemoryEmbeddedChunkStore.replaceAll(embeddedChunks);
+            embeddedChunkPersistenceService.replaceAll(embeddedChunks);
             log.info("Total de embeddings gerados: {}", embeddedChunks.size());
 
             log.info("========== RESUMO DA INGESTÃO ==========");

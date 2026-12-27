@@ -320,21 +320,34 @@ As ferramentas disponíveis permitem que o modelo interaja com funcionalidades r
 
 O roadmap acompanha a evolução da implementação das funcionalidades previstas para o projeto.
 
+### AI Tools
+
 - [x] Integração com LLM.
 - [x] Tool Calling.
 - [x] Persistência com PostgreSQL.
 - [x] Integração com Telegram.
+
+### RAG — Preparação e indexação
+
 - [x] Leitura e preparação de documentos financeiros.
 - [x] Segmentação semântica dos documentos.
 - [x] Tokenização local.
 - [x] Chunking com controle de tamanho e overlap.
 - [x] Geração local de embeddings.
-- [x] Armazenamento temporário dos embeddings em memória.
-- [ ] Persistência vetorial com pgvector.
-- [ ] Recuperação semântica de contexto.
+- [x] Persistência vetorial com PostgreSQL e pgvector.
+
+### RAG — Recuperação e integração
+
+- [x] Recuperação semântica de contexto.
 - [ ] Integração do RAG ao assistente.
 - [ ] Tool de consulta financeira baseada em RAG.
+
+### MCP
+
 - [ ] Implementação do MCP Server.
+
+### Evolução
+
 - [ ] Observabilidade.
 - [ ] Testes de integração.
 
