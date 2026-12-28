@@ -108,7 +108,7 @@ class EmbeddedChunkPersistenceServiceTest {
         }
 
         @Test
-        void shouldFindSimilarChunksOrderedByCosineDistance() {
+        void shouldFindSimilarChunksOrderedByCosineDistanceAndMaxDistance() {
                 repository.deleteAllInBatch();
 
                 float[] exactVector = new float[384];
@@ -126,21 +126,38 @@ class EmbeddedChunkPersistenceServiceTest {
                                 createEntity("Proximo", closeVector, 1),
                                 createEntity("Distante", distantVector, 2)));
 
+                String embedding = Arrays.toString(exactVector);
+
+                // Threshold 0.21: aceita o resultado exato e o próximo.
                 List<EmbeddedChunkEntity> results = repository.findSimilar(
-                                Arrays.toString(exactVector),
+                                embedding,
+                                0.21,
                                 3);
 
                 assertThat(results)
                                 .extracting(EmbeddedChunkEntity::getContent)
-                                .containsExactly("Exato", "Proximo", "Distante");
-
-                List<EmbeddedChunkEntity> limitedResults = repository.findSimilar(
-                                Arrays.toString(exactVector),
-                                2);
-
-                assertThat(limitedResults).hasSize(2)
-                                .extracting(EmbeddedChunkEntity::getContent)
                                 .containsExactly("Exato", "Proximo");
+
+                // Threshold 0.19: descarta o resultado próximo.
+                List<EmbeddedChunkEntity> filteredResults = repository.findSimilar(
+                                embedding,
+                                0.19,
+                                3);
+
+                assertThat(filteredResults)
+                                .extracting(EmbeddedChunkEntity::getContent)
+                                .containsExactly("Exato");
+
+                // O limite continua sendo respeitado.
+                List<EmbeddedChunkEntity> limitedResults = repository.findSimilar(
+                                embedding,
+                                0.21,
+                                1);
+
+                assertThat(limitedResults)
+                                .hasSize(1)
+                                .extracting(EmbeddedChunkEntity::getContent)
+                                .containsExactly("Exato");
         }
 
         private EmbeddedChunkEntity createEntity(
