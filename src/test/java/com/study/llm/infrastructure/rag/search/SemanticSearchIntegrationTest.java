@@ -15,7 +15,7 @@ import com.study.llm.infrastructure.rag.embedding.EmbeddingService;
 import com.study.llm.infrastructure.rag.embedding.model.EmbeddedChunk;
 
 @SpringBootTest(properties = {
-        "rag.run-ingest=true",
+        "rag.run-ingest=false",
         "OPENROUTER_API_KEY=test-key",
         "TELEGRAM_TOKEN=test-token"
 })
@@ -76,7 +76,7 @@ class SemanticSearchIntegrationTest {
                 System.out.println("Conteúdo:");
                 System.out.println(chunk.content());
             }
-            
+
             System.out.println("\n========== " + category + " ==========");
             System.out.println("Pergunta: " + query);
 
