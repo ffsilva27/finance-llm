@@ -32,6 +32,8 @@ rag:
   embedding:
     model-path: models/multilingual-e5-small/model.onnx
     tokenizer-path: models/multilingual-e5-small/tokenizer.json
+  search:
+    max-distance: 0.12
 
 chunker:
   max-tokens: 450

@@ -1,5 +1,18 @@
 package com.study.llm.infrastructure.rag.search;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
 import com.study.llm.infrastructure.persistence.entity.EmbeddedChunkEntity;
 import com.study.llm.infrastructure.persistence.mapper.EmbeddedChunkMapper;
 import com.study.llm.infrastructure.persistence.repository.EmbeddedChunkRepository;
@@ -11,99 +24,88 @@ import com.study.llm.infrastructure.rag.section.model.DocumentSection;
 
 import dev.langchain4j.data.embedding.Embedding;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class SemanticSearchServiceTest {
 
-    @Mock
-    private EmbeddingService embeddingService;
+        @Mock
+        private EmbeddingService embeddingService;
 
-    @Mock
-    private EmbeddedChunkRepository repository;
+        @Mock
+        private EmbeddedChunkRepository repository;
 
-    @Mock
-    private EmbeddedChunkMapper mapper;
+        @Mock
+        private EmbeddedChunkMapper mapper;
 
-    @InjectMocks
-    private SemanticSearchService semanticSearchService;
+        private SemanticSearchService semanticSearchService;
 
-    @Test
-    void shouldSearchSimilarChunksAndConvertResults() {
-        String query = "Quais são os riscos de investir em ações?";
-        int limit = 5;
+        @BeforeEach
+        void setUp() {
+                semanticSearchService = new SemanticSearchService(
+                                embeddingService,
+                                repository,
+                                mapper,
+                                0.12);
+        }
 
-        float[] vector = new float[384];
-        vector[0] = 1.0f;
+        @Test
+        void shouldSearchSimilarChunksAndConvertResults() {
+                String query = "Quais são os riscos de investir em ações?";
+                int limit = 5;
 
-        Embedding queryEmbedding = Embedding.from(vector);
+                float[] vector = new float[384];
+                vector[0] = 1.0f;
 
-        EmbeddedChunkEntity entity = new EmbeddedChunkEntity();
+                Embedding queryEmbedding = Embedding.from(vector);
 
-        DocumentMetadata metadata = new DocumentMetadata(
-                "Documento de teste",
-                "B3",
-                "https://example.com"
-        );
+                EmbeddedChunkEntity entity = new EmbeddedChunkEntity();
 
-        DocumentSection section = new DocumentSection(
-                "Investimentos",
-                null,
-                0
-        );
+                DocumentMetadata metadata = new DocumentMetadata(
+                                "Documento de teste",
+                                "B3",
+                                "https://example.com");
 
-        DocumentChunk chunk = new DocumentChunk(
-                "Conteúdo recuperado pela busca semântica.",
-                metadata,
-                section,
-                0
-        );
+                DocumentSection section = new DocumentSection(
+                                "Investimentos",
+                                null,
+                                0);
 
-        EmbeddedChunk expectedResult = new EmbeddedChunk(
-                chunk,
-                queryEmbedding
-        );
+                DocumentChunk chunk = new DocumentChunk(
+                                "Conteúdo recuperado pela busca semântica.",
+                                metadata,
+                                section,
+                                0);
 
-        when(embeddingService.generateQueryEmbedding(query))
-                .thenReturn(queryEmbedding);
+                EmbeddedChunk expectedResult = new EmbeddedChunk(
+                                chunk,
+                                queryEmbedding);
 
-        when(repository.findSimilar(
-                org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.eq(limit)
-        )).thenReturn(List.of(entity));
+                when(embeddingService.generateQueryEmbedding(query))
+                                .thenReturn(queryEmbedding);
 
-        when(mapper.toModel(entity)).thenReturn(expectedResult);
+                when(repository.findSimilar(
+                                org.mockito.ArgumentMatchers.anyString(),
+                                org.mockito.ArgumentMatchers.eq(0.12),
+                                org.mockito.ArgumentMatchers.eq(limit))).thenReturn(List.of(entity));
 
-        List<EmbeddedChunk> results =
-                semanticSearchService.searchSimilarChunks(query, limit);
+                when(mapper.toModel(entity)).thenReturn(expectedResult);
 
-        ArgumentCaptor<String> embeddingCaptor =
-                ArgumentCaptor.forClass(String.class);
+                List<EmbeddedChunk> results = semanticSearchService.searchSimilarChunks(query, limit);
 
-        verify(embeddingService).generateQueryEmbedding(query);
+                ArgumentCaptor<String> embeddingCaptor = ArgumentCaptor.forClass(String.class);
 
-        verify(repository).findSimilar(
-                embeddingCaptor.capture(),
-                org.mockito.ArgumentMatchers.eq(limit)
-        );
+                verify(embeddingService).generateQueryEmbedding(query);
 
-        verify(mapper).toModel(entity);
+                verify(repository).findSimilar(
+                                embeddingCaptor.capture(),
+                                org.mockito.ArgumentMatchers.eq(0.12),
+                                org.mockito.ArgumentMatchers.eq(limit));
 
-        assertThat(embeddingCaptor.getValue())
-                .isEqualTo(java.util.Arrays.toString(vector));
+                verify(mapper).toModel(entity);
 
-        assertThat(results)
-                .containsExactly(expectedResult);
-    }
+                assertThat(embeddingCaptor.getValue())
+                                .isEqualTo(java.util.Arrays.toString(vector));
+
+                assertThat(results)
+                                .containsExactly(expectedResult);
+        }
 }
