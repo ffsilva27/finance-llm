@@ -14,7 +14,7 @@ A solução é organizada em três frentes principais:
 
 - **AI Tools (Function Calling):** permite que o modelo de linguagem execute operações disponibilizadas pela aplicação, como consultar saldos e registrar transações.
 - **RAG (Retrieval-Augmented Generation):** permite que o assistente consulte documentos financeiros, recupere informações relevantes e utilize esse conteúdo como contexto para suas respostas.
-- **MCP (Model Context Protocol):** disponibiliza funcionalidades e recursos da aplicação por meio de um servidor MCP, permitindo a integração com clientes compatíveis com o protocolo.
+- **MCP (Model Context Protocol):** frente de evolução planejada para disponibilizar funcionalidades e recursos da aplicação por meio de um servidor MCP, permitindo a integração com clientes compatíveis com o protocolo.
 
 ## Funcionalidades
 
@@ -43,13 +43,15 @@ O pipeline contempla:
 - Geração local de embeddings.
 - Persistência vetorial utilizando PostgreSQL e pgvector.
 - Recuperação semântica dos trechos mais relevantes.
+- Aplicação de threshold de relevância na recuperação.
 - Montagem dinâmica de contexto para envio ao modelo de linguagem.
+- Integração da busca documental como uma Tool do assistente.
 
-A recuperação de contexto acontece sob demanda, permitindo que o assistente consulte a base de conhecimento conforme a necessidade de cada interação.
+A recuperação de contexto acontece sob demanda. O próprio modelo de linguagem decide quando utilizar a ferramenta de consulta documental, de acordo com a necessidade de cada interação.
 
 ### MCP — Model Context Protocol
 
-Implementação de um servidor MCP para disponibilizar funcionalidades e recursos do Finance LLM por meio de um protocolo padronizado.
+Evolução planejada para disponibilizar funcionalidades e recursos do Finance LLM por meio de um servidor MCP.
 
 A proposta é permitir que clientes compatíveis descubram e utilizem as capacidades disponibilizadas pela aplicação, explorando a interoperabilidade entre sistemas e modelos de IA.
 
@@ -69,11 +71,9 @@ src/main/java/com/study/llm
     │   ├── reader
     │   ├── section
     │   ├── chunk
-    │   └── embedding
-    │       ├── model
-    │       └── store
-    ├── ...
-    └── ...
+    │   ├── embedding
+    │   └── persistence
+    └── tools
 ```
 
 A estrutura é evoluída conforme as responsabilidades são implementadas, mantendo a organização por contexto e finalidade.
@@ -134,6 +134,9 @@ PostgreSQL + pgvector
 Recuperação semântica
           |
           v
+Filtro por relevância
+          |
+          v
 Montagem do contexto
           |
           v
@@ -142,10 +145,13 @@ LLM
 
 O pipeline separa a preparação e indexação dos documentos da recuperação de contexto realizada durante as conversas.
 
-### MCP Server
+### MCP Server — arquitetura planejada
 
 ```text
 Cliente compatível com MCP
+          |
+          v
+       MCP Client
           |
           v
        MCP Server
@@ -158,6 +164,8 @@ Cliente compatível com MCP
   Serviços e integrações
        da aplicação
 ```
+
+O servidor MCP será implementado em uma etapa futura, reaproveitando os serviços e as regras de negócio já existentes.
 
 ## Tecnologias
 
@@ -180,12 +188,13 @@ Cliente compatível com MCP
 ## Decisões técnicas
 
 - **Java como linguagem principal:** implementação das funcionalidades, integrações e pipeline de IA utilizando o ecossistema Java.
-- **LangChain4j:** integração com modelos de linguagem e abstrações para trabalhar com embeddings.
+- **LangChain4j:** integração com modelos de linguagem e abstrações para trabalhar com embeddings e Function Calling.
 - **Embeddings locais:** utilização do `multilingual-e5-small`, executado via ONNX, evitando dependência de APIs pagas para geração dos vetores.
 - **Modelo de embeddings:** utilização de vetores com 384 dimensões, respeitando os prefixos `passage:` para documentos e `query:` para consultas.
 - **Chunking:** divisão dos documentos em blocos de até 450 tokens, com overlap de 75 tokens, buscando preservar o contexto entre fragmentos.
 - **PostgreSQL + pgvector:** utilização do banco relacional também para armazenamento e recuperação vetorial.
 - **Recuperação sob demanda:** consulta à base de conhecimento conforme a necessidade da interação, evitando carregar indiscriminadamente documentos no contexto do modelo.
+- **Threshold de relevância:** utilização de um limite de distância na busca semântica para evitar o retorno de trechos pouco relacionados à consulta.
 - **Preparação incremental:** desenvolvimento do pipeline RAG em etapas independentes, facilitando testes, manutenção e evolução.
 
 ## Preparação do ambiente
@@ -280,6 +289,8 @@ rag:
   run-ingest: true
 ```
 
+Quando habilitada, a aplicação executa o processo de ingestão da base documental. Para execuções posteriores, a propriedade pode permanecer desabilitada caso não seja necessário reprocessar os documentos.
+
 ### Banco de dados
 
 O PostgreSQL fica disponível localmente em:
@@ -315,21 +326,29 @@ As ferramentas disponíveis permitem que o modelo interaja com funcionalidades r
 | BalanceTools | Consulta de saldo |
 | TransactionTools | Consulta e registro de transações |
 | UserIdentifierTool | Identificação do usuário |
+| RagTools | Pesquisa de conhecimento financeiro na base documental utilizando RAG |
+
+A `RagTools` disponibiliza a busca semântica como uma ferramenta para o modelo de linguagem. Dessa forma, a consulta documental é realizada quando necessária, sem exigir que toda mensagem do usuário acione o RAG.
 
 ## Roadmap
 
-O roadmap acompanha a evolução da implementação das funcionalidades previstas para o projeto.
+O roadmap acompanha a evolução das funcionalidades previstas para o projeto.
 
 ### AI Tools
 
 - [x] Integração com LLM.
-- [x] Tool Calling.
+- [x] Function Calling.
+- [x] Consulta de saldo.
+- [x] Consulta e registro de transações.
+- [x] Identificação do usuário.
 - [x] Persistência com PostgreSQL.
+- [x] Integração com REST API.
 - [x] Integração com Telegram.
 
 ### RAG — Preparação e indexação
 
 - [x] Leitura e preparação de documentos financeiros.
+- [x] Extração e organização de metadados.
 - [x] Segmentação semântica dos documentos.
 - [x] Tokenização local.
 - [x] Chunking com controle de tamanho e overlap.
@@ -339,17 +358,21 @@ O roadmap acompanha a evolução da implementação das funcionalidades prevista
 ### RAG — Recuperação e integração
 
 - [x] Recuperação semântica de contexto.
+- [x] Configuração de threshold de relevância.
+- [x] Montagem de contexto documental.
 - [x] Integração do RAG ao assistente.
 - [x] Tool de consulta financeira baseada em RAG.
+- [x] Validação manual da chamada da ferramenta pelo modelo de linguagem.
 
-### MCP
+### MCP — Model Context Protocol
 
-- [ ] Implementação do MCP Server.
-
-### Evolução
-
-- [ ] Observabilidade.
-- [ ] Testes de integração.
+- [ ] Estudo dos fundamentos do MCP.
+- [ ] Compreensão da arquitetura Host, Client e Server.
+- [ ] Estudo de JSON-RPC 2.0 e dos transportes disponíveis.
+- [ ] Implementação do MCP Server em Java.
+- [ ] Exposição de funcionalidades por meio de Tools.
+- [ ] Implementação de Resources e Prompts.
+- [ ] Integração com cliente compatível, como o Cursor.
 
 ## Objetivo de aprendizado
 
@@ -363,6 +386,7 @@ Entre os principais conceitos estudados estão:
 - Retrieval-Augmented Generation (RAG).
 - Embeddings e busca vetorial.
 - Estratégias de chunking e recuperação de contexto.
+- Persistência e recuperação semântica com pgvector.
 - Model Context Protocol (MCP).
 - Integração entre IA e regras de negócio.
 - Arquitetura e organização de aplicações backend com IA.
